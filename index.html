@@ -49,6 +49,23 @@
   .mirror { transform: scaleX(-1); }
   #map { z-index: 10; }
 </style>
+<style>
+.stage{position:relative;height:calc(100dvh - 160px);min-height:600px}
+#map{position:absolute;inset:0;isolation:isolate}
+.ov{position:absolute;left:12px;right:12px;z-index:10;display:flex;flex-direction:column;gap:8px}
+#cam{position:fixed;inset:0;z-index:45;background:#000;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+#cam.hidden{display:none}
+.cam-top{display:flex;gap:18px;align-items:center;background:#fff;color:#0f172a;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 14px;font-size:17px}
+.cam-view{position:relative;flex:1;min-height:0}
+.cam-view video,.cam-view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam-view canvas{object-fit:contain}
+#face-status{position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:13px;font-weight:700;border-radius:12px;padding:10px 16px}
+#face-status.hidden{display:none}
+.cam-bot{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.round{width:54px;height:54px;border-radius:999px;background:#fff;color:#163A5F;font-size:20px}
+.round.big{width:72px;height:72px;background:#163A5F;color:#fff;border:3px solid #fff}
+.round:disabled{opacity:.4}
+</style>
 </head>
 <body class="antialiased">
 
@@ -165,52 +182,58 @@
 
   <section id="view-presensi" class="v hidden">
     <header class="hd"><button class="bk" onclick="go('home')"><i class="fa-solid fa-arrow-left"></i></button><h2 class="text-base font-bold">Absensi</h2></header>
-    <div class="px-4 pt-3 space-y-4">
-      <div id="p-banner" class="flex items-center justify-between gap-2 text-xs font-semibold text-rose-600 bg-rose-50 px-3.5 py-2.5 rounded-2xl border border-rose-100">
-        <span id="p-msg">Mendeteksi GPS...</span>
-        <button onclick="detectGPS(true)" class="px-2.5 py-1 rounded-xl bg-white/80 text-slate-700 text-[10px] font-bold shrink-0"><i class="fa-solid fa-rotate"></i> GPS</button>
-      </div>
-      <div class="text-center space-y-1">
-        <p class="text-xs text-slate-500">Aktifkan GPS & kamera, lalu ambil selfie.</p>
-        <p id="p-clock" class="text-4xl font-extrabold text-[#163A5F] font-mono">--:--:--</p>
-        <p id="p-coords" class="text-xs font-mono text-slate-500">Mencari satelit GPS...</p>
-        <p id="p-acc" class="text-[10px] text-slate-400"></p>
-        <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
+    <div class="stage">
+      <div id="map"></div>
+      <div class="ov" style="top:10px">
+        <div id="p-banner" class="flex items-center justify-between gap-2 text-xs font-semibold text-rose-600 bg-rose-50 px-3.5 py-2.5 rounded-2xl border border-rose-100">
+          <span id="p-msg">Mendeteksi GPS...</span>
+          <button onclick="detectGPS(true)" class="px-2.5 py-1 rounded-xl bg-white/80 text-slate-700 text-[10px] font-bold shrink-0"><i class="fa-solid fa-location-crosshairs"></i> GPS</button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-lg p-3 text-center space-y-1.5">
+          <p class="text-xs text-slate-500">Klik tombol di bawah untuk mengambil foto dan melakukan absensi</p>
+          <p id="p-clock" class="text-3xl font-extrabold text-[#163A5F] font-mono">--:--:--</p>
+          <p id="p-coords" class="text-xs font-mono text-slate-500">Mencari satelit GPS...</p>
+          <p id="p-acc" class="text-[10px] text-slate-400"></p>
+          <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
           <input type="checkbox" id="dl" onchange="evalGeo()" class="sr-only peer" />
           <span class="w-11 h-6 bg-slate-200 rounded-full relative peer-checked:bg-[#163A5F] after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-5"></span>
-          <span id="dl-label" class="text-sm font-medium">Dinas Dalam</span>
-        </label>
-      </div>
-      <div class="row space-y-3">
-        <div><div class="flex justify-between"><label class="lbl">Akun Pendidik / Tendik *</label><span class="gur hidden text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 rounded-full h-fit">Terkunci</span></div>
-          <select id="sel-presensi" class="gsel inp font-semibold" onchange="syncGuru(this.value)"></select></div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <label><input type="radio" name="tipe" value="Masuk" checked class="peer sr-only" />
-            <div class="py-2 rounded-xl border border-slate-200 peer-checked:border-[#163A5F] peer-checked:bg-[#EAF2F7] text-center"><b class="text-xs">Absensi Masuk</b><br><span id="lb-in" class="text-[10px] text-slate-500"></span></div></label>
-          <label><input type="radio" name="tipe" value="Pulang" class="peer sr-only" />
-            <div class="py-2 rounded-xl border border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center"><b class="text-xs">Absensi Pulang</b><br><span id="lb-out" class="text-[10px] text-slate-500"></span></div></label>
+          <span id="dl-label" class="text-sm font-medium">Dinas Dalam</span></label>
+          <div class="text-left"><span class="gur hidden text-[10px] font-bold text-emerald-700">Akun terkunci</span>
+            <select id="sel-presensi" class="gsel inp font-semibold" onchange="syncGuru(this.value)"></select></div>
+          <div class="grid grid-cols-2 gap-2">
+            <label><input type="radio" name="tipe" value="Masuk" checked class="peer sr-only" onchange="tipeLabel()" />
+              <div class="py-1.5 rounded-xl border border-slate-200 peer-checked:border-[#163A5F] peer-checked:bg-[#EAF2F7]"><b class="text-xs">Masuk</b><br><span id="lb-in" class="text-[10px] text-slate-500"></span></div></label>
+            <label><input type="radio" name="tipe" value="Pulang" class="peer sr-only" onchange="tipeLabel()" />
+              <div class="py-1.5 rounded-xl border border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50"><b class="text-xs">Pulang</b><br><span id="lb-out" class="text-[10px] text-slate-500"></span></div></label>
+          </div>
         </div>
       </div>
-      <div class="relative w-full h-72 bg-slate-900 rounded-3xl overflow-hidden border border-slate-200">
-        <div id="map" class="w-full h-full"></div>
-        <video id="video" autoplay playsinline muted class="mirror hidden absolute inset-0 z-20 w-full h-full object-cover bg-black"></video>
-        <canvas id="canvas" class="hidden absolute inset-0 z-20 w-full h-full object-contain bg-slate-900"></canvas>
+      <div class="ov" style="bottom:12px"><button id="btn-mulai" onclick="openCam()" class="btn shadow-lg"><i class="fa-regular fa-clock mr-1"></i> <span id="mulai-label">Absensi Masuk</span></button></div>
+    </div>
+    <div id="cam" class="hidden">
+      <div class="cam-top"><button onclick="closeCam()" aria-label="Kembali"><i class="fa-solid fa-arrow-left"></i></button><b>Ambil Foto</b></div>
+      <div class="cam-view">
+        <video id="video" autoplay playsinline muted class="mirror hidden"></video>
+        <canvas id="canvas" class="hidden"></canvas>
+        <div id="face-status" class="hidden"></div>
       </div>
-      <div id="face-status" class="hidden text-center text-xs font-bold text-white rounded-full py-2"></div>
-      <button type="button" onclick="flipCam()" class="w-full text-xs font-bold text-slate-500"><i class="fa-solid fa-camera-rotate"></i> Ganti kamera depan/belakang</button>
-      <input id="catatan" class="inp" placeholder="Catatan kehadiran (opsional)" maxlength="150" />
-      <div class="space-y-2.5 pb-4">
-        <div id="g-open" class="grid grid-cols-4 gap-2">
-          <button onclick="startCamera()" class="btn col-span-3"><i class="fa-solid fa-camera mr-1"></i> Buka Kamera Selfie</button>
-          <button onclick="nativeCam()" class="rounded-full bg-slate-200 text-slate-700 font-bold text-xs">Kamera HP</button>
+      <div class="cam-bot">
+        <p class="text-xs text-center text-slate-200">Pastikan wajah terlihat jelas saat mengambil foto</p>
+        <div id="g-open" class="hidden"><button onclick="nativeCam()" class="btn">Gunakan Kamera HP</button></div>
+        <div id="g-cap" class="hidden"></div>
+        <div id="cam-ctl" class="flex justify-around items-center">
+          <button class="round" onclick="flipCam()" aria-label="Ganti kamera"><i class="fa-solid fa-camera-rotate"></i></button>
+          <button id="shutter" class="round big" onclick="capture()" disabled aria-label="Ambil foto"><i class="fa-solid fa-camera"></i></button>
+          <button class="round" onclick="flash()" aria-label="Lampu kilat"><i class="fa-solid fa-bolt"></i></button>
         </div>
-        <button id="g-cap" onclick="capture()" class="btn hidden bg-indigo-600"><i class="fa-solid fa-circle-dot mr-1"></i> Ambil Foto</button>
-        <div id="g-send" class="hidden grid grid-cols-3 gap-2">
-          <button onclick="retake()" class="btn2 py-3">Ulangi</button>
-          <button onclick="sendPresensi()" class="btn col-span-2 bg-emerald-600"><i class="fa-solid fa-paper-plane mr-1"></i> Kirim Absensi</button>
+        <div id="g-send" class="hidden space-y-2">
+          <input id="catatan" class="inp" placeholder="Catatan kehadiran (opsional)" maxlength="150" />
+          <div class="grid grid-cols-3 gap-2"><button onclick="retake()" class="btn2 py-3">Ulangi</button>
+          <button onclick="sendPresensi()" class="btn col-span-2 bg-emerald-600"><i class="fa-solid fa-paper-plane mr-1"></i> Kirim Absensi</button></div>
         </div>
       </div>
     </div>
+    
   </section>
 
   <section id="view-notifikasi" class="v hidden">
@@ -370,7 +393,8 @@ function go(v) {
   if (['laporan', 'analitik', 'guru', 'pengaturan'].includes(v) && S.role !== 'admin') return toast('Menu ini khusus Administrator.', 'warning');
   document.querySelectorAll('.v').forEach((e) => e.classList.add('hidden'));
   $('view-' + v).classList.remove('hidden');
-  if (v !== 'presensi' && S.stream) resetCam();
+  if (v !== 'presensi') closeCam();
+  else setTimeout(() => S.map && S.map.invalidateSize(), 200);
   const grp = ['home', 'presensi', 'notifikasi', 'profil'].includes(v) ? v : 'home';
   document.querySelectorAll('.nb').forEach((b) => { const a = b.dataset.nav === grp; b.classList.toggle('text-[#163A5F]', a); b.classList.toggle('text-slate-400', !a); });
   if (v === 'presensi') setTimeout(() => { S.map && S.map.invalidateSize(); detectGPS(); }, 150);
@@ -483,7 +507,7 @@ function summary() {
   $('h-in').textContent = m ? m.waktu.slice(0, 5) : '--:--'; $('h-out').textContent = p ? p.waktu.slice(0, 5) : '--:--';
   const next = m && !p ? 'Pulang' : 'Masuk';
   $('h-btn').textContent = 'Absensi ' + next;
-  const r = document.querySelector(`input[name="tipe"][value="${next}"]`); if (r) r.checked = true;
+  const r = document.querySelector(`input[name="tipe"][value="${next}"]`); if (r) { r.checked = true; tipeLabel(); }
   const mm = (S.todayStr || '').slice(0, 7);
   const hadir = S.month.filter((x) => x.idGuru === g.id && x.tipeAbsen === 'Masuk').length;
   const kin = S.lkh.filter((l) => l.idGuru === g.id && l.tanggal.indexOf(mm) === 0).length;
@@ -545,27 +569,44 @@ function detectGPS(manual) {
 
 /* ---------- Kamera ---------- */
 function stopCam() {
+  S.torch = false;
   clearTimeout(S.scan); S.scan = null;
   const st = $('face-status'); if (st) st.classList.add('hidden');
   if (S.stream) { S.stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); S.stream = null; }
   const v = $('video'); v.pause(); v.srcObject = null;
 }
+function openCam() {
+  if (!$('sel-presensi').value) return toast('Pilih nama terlebih dahulu.', 'warning');
+  if (S.gps.lat === null) { toast('Menunggu lokasi GPS...', 'warning'); return detectGPS(true); }
+  if (!S.gps.valid) return toast('Anda berada di luar radius absen.', 'error');
+  S.photo = null; document.body.appendChild($('cam')); $('cam').classList.remove('hidden'); $('cam-ctl').classList.remove('hidden'); $('g-send').classList.add('hidden');
+  startCamera();
+}
+function closeCam() { resetCam(); $('g-open').classList.add('hidden'); $('cam').classList.add('hidden'); }
+function tipeLabel() { $('mulai-label').textContent = 'Absensi ' + document.querySelector('input[name="tipe"]:checked').value; }
+async function flash() {
+  const t = S.stream && S.stream.getVideoTracks()[0];
+  if (!t || !t.getCapabilities || !t.getCapabilities().torch) return toast('Lampu kilat tidak tersedia di kamera ini.', 'warning');
+  S.torch = !S.torch;
+  try { await t.applyConstraints({ advanced: [{ torch: S.torch }] }); } catch (e) { toast('Lampu kilat gagal dinyalakan.', 'warning'); }
+}
 async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return nativeCam();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('g-open').classList.remove('hidden');
   stopCam();
   S.facing = S.facing || 'user';
   let st = null;
   for (const video of [{ facingMode: { ideal: S.facing }, width: { ideal: 1280 } }, { facingMode: S.facing }, true]) {
     try { st = await navigator.mediaDevices.getUserMedia({ video, audio: false }); break; } catch (e) {}
   }
-  if (!st) { toast('Kamera tidak bisa dibuka. Izinkan akses kamera di pengaturan HP.', 'warning'); return nativeCam(); }
+  if (!st) { toast('Kamera tidak bisa dibuka. Izinkan akses kamera di pengaturan HP.', 'warning'); return $('g-open').classList.remove('hidden'); }
   try {
     S.stream = st; const v = $('video'); v.srcObject = st; await v.play();
     v.classList.toggle('mirror', S.facing === 'user');
     v.classList.remove('hidden'); $('canvas').classList.add('hidden');
     $('g-open').classList.add('hidden'); $('g-cap').classList.remove('hidden'); $('g-send').classList.add('hidden');
     scanFace();
-  } catch (e) { stopCam(); nativeCam(); }
+  } catch (e) { stopCam(); $('g-open').classList.remove('hidden'); }
+  if (S.stream && $('cam').classList.contains('hidden')) resetCam();
 }
 function flipCam() { S.facing = S.facing === 'environment' ? 'user' : 'environment'; startCamera(); }
 function resetCam() {
@@ -574,11 +615,10 @@ function resetCam() {
 }
 /* Pindai wajah langsung: bingkai hijau lalu foto otomatis */
 async function scanFace() {
-  const stream = S.stream, v = $('video'), info = $('face-status'), cap = $('g-cap'), wajib = S.set.wajib_wajah === 'true';
+  const stream = S.stream, v = $('video'), info = $('face-status'), cap = $('shutter'), wajib = S.set.wajib_wajah === 'true';
   info.classList.remove('hidden'); info.textContent = 'Menyiapkan pemindai wajah...'; info.style.background = '#334155';
-  cap.disabled = wajib;
+  cap.disabled = true;
   try { await loadFace(); } catch (e) { cap.disabled = false; info.textContent = e.message; return; }
-  let hit = 0;
   const loop = async () => {
     if (S.stream !== stream) return;
     let n = 0;
@@ -587,11 +627,9 @@ async function scanFace() {
       n = f.length === 1 && f[0].box.width < v.videoWidth * 0.15 ? -1 : f.length;
     } catch (e) {}
     if (S.stream !== stream || v.classList.contains('hidden')) return;
-    hit = n === 1 ? hit + 1 : 0;
-    cap.disabled = wajib && n !== 1;
-    info.textContent = n === 1 ? 'Wajah terdeteksi, tahan...' : n === -1 ? 'Dekatkan wajah ke kamera' : n > 1 ? 'Hanya satu orang di kamera' : 'Arahkan wajah ke kamera';
-    info.style.background = n === 1 ? '#059669' : '#334155';
-    if (hit >= 4) return capture();
+    cap.disabled = n !== 1;
+    info.textContent = n === 1 ? 'Wajah terdeteksi' : n === -1 ? 'Dekatkan wajah ke kamera' : n > 1 ? 'Hanya satu orang di kamera' : 'Wajah tidak terdeteksi';
+    info.style.background = n === 1 ? '#059669' : '#e04444';
     S.scan = setTimeout(loop, 350);
   };
   loop();
@@ -604,6 +642,7 @@ function nativePhoto(ev) {
   rd.readAsDataURL(file);
 }
 function showPhoto() {
+  $('cam-ctl').classList.add('hidden');
   $('video').classList.add('hidden'); $('canvas').classList.remove('hidden');
   $('g-open').classList.add('hidden'); $('g-cap').classList.add('hidden'); $('g-send').classList.remove('hidden');
 }
@@ -628,6 +667,7 @@ function drawPhoto(src, sw, sh, mirror) {
 }
 function capture() { const v = $('video'); if (!v.videoWidth) return; drawPhoto(v, v.videoWidth, v.videoHeight, S.facing !== 'environment'); clearTimeout(S.scan); $('face-status').classList.add('hidden'); showPhoto(); }
 function retake() {
+  $('cam-ctl').classList.remove('hidden');
   S.photo = null; $('canvas').classList.add('hidden'); $('g-send').classList.add('hidden');
   if (S.stream) { $('video').classList.remove('hidden'); $('g-cap').classList.remove('hidden'); scanFace(); } else { $('g-open').classList.remove('hidden'); nativeCam(); }
 }
@@ -646,8 +686,7 @@ async function sendPresensi() {
   call('submitPresensi', [{ faceDescriptor: face, idGuru: id, tipeAbsen: document.querySelector('input[name="tipe"]:checked').value, modeDinas: $('dl').checked ? 'Dinas Luar' : 'Dinas Dalam',
     latitude: S.gps.lat, longitude: S.gps.lng, fotoBase64: S.photo, catatan: $('catatan').value.trim() }], 'Mengirim presensi & foto...', (r) => {
     if (!r || !r.success) return toast((r && r.message) || 'Gagal mencatat presensi.', 'error');
-    toast(r.message, 'success'); stopCam(); S.photo = null; $('catatan').value = '';
-    ['canvas', 'video', 'g-send', 'g-cap'].forEach((i) => $(i).classList.add('hidden')); $('g-open').classList.remove('hidden');
+    toast(r.message, 'success'); $('catatan').value = ''; closeCam();
     refresh(); go('home');
   });
 }
